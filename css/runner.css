@@ -13,6 +13,23 @@
   gap: 10px;
 }
 
+/* 모바일 portrait → 90도 CW 회전해서 화면의 긴 축을 게임 가로로 사용
+   (사용자는 폰을 portrait로 들고 있지만, 게임은 landscape로 보임) */
+@media (orientation: portrait) and (max-width: 768px) {
+  .runner-view.rotated {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vh;             /* 폰 height = 게임의 가로 */
+    height: 100vw;            /* 폰 width  = 게임의 세로 */
+    transform-origin: 0 0;
+    transform: translate(100vw, 0) rotate(90deg);
+    padding: 8px;
+    box-sizing: border-box;
+    gap: 8px;
+  }
+}
+
 /* ========== HUD (상단 정보 바) ========== */
 .runner-hud {
   width: 100%;

@@ -1,11 +1,25 @@
 /* ============================================================
-   진입점 - 시작 화면 + 게임 라우팅
+   진입점 - 프리로더 → 시작 화면 → 게임 라우팅
    ============================================================
+   - 모든 이미지를 먼저 로드 후 게임 시작 (플레이 도중 늦게 뜨는 거 방지)
    - 게임 모듈은 lazy import → 선택된 게임만 다운로드
    - 각 게임 모듈은 { mount, unmount } 두 함수를 export 해야 함
    ============================================================ */
 
+import { preloadImages } from "./shared/preloader.js";
+
 const appEl = document.getElementById("app");
+
+// 사전 로드할 이미지 목록 (게임에서 사용하는 모든 PNG)
+const PRELOAD_IMAGES = [
+  "assets/start-bg.png",
+  "assets/icons/puzzle.png",
+  "assets/icons/runner.png",
+  "assets/tractor/tractor-up.png",
+  "assets/tractor/tractor-down.png",
+  "assets/tractor/tractor-left.png",
+  "assets/tractor/tractor-right.png",
+];
 
 const games = {
   puzzle: {
@@ -86,4 +100,21 @@ function backToStart() {
   renderStart();
 }
 
-renderStart();
+/* ============== 부팅: 프리로드 후 시작 화면 ============== */
+function renderPreloader(loaded, total) {
+  const pct = Math.round((loaded / total) * 100);
+  appEl.innerHTML = `
+    <div class="preloader">
+      <div class="preloader-icon">🚜💨</div>
+      <div class="preloader-text">로딩 중… ${pct}%</div>
+      <div class="preloader-bar">
+        <div class="preloader-bar-fill" style="width: ${pct}%"></div>
+      </div>
+    </div>
+  `;
+}
+
+renderPreloader(0, PRELOAD_IMAGES.length);
+preloadImages(PRELOAD_IMAGES, renderPreloader).then(() => {
+  renderStart();
+});

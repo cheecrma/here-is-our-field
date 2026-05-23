@@ -12,6 +12,7 @@ import {
   spawnScorePopup, spawnParticles,
   showComboBanner, shakeBoard, bumpElement,
 } from '../shared/effects.js';
+import { vibrate, HAPTIC } from '../shared/haptic.js';
 
 // 방향 벡터
 const DIRS = {
@@ -160,6 +161,11 @@ export function harvestCell(state, r, c) {
   if (state.comboCount >= 3) showComboBanner(state.comboBannerEl, state.comboCount);
   if (state.comboCount >= 5) shakeBoard(state.boardEl);
 
+  // 햅틱: 콤보에 따라 강도/패턴 증가
+  if      (state.comboCount >= 5) vibrate(HAPTIC.hit);
+  else if (state.comboCount >= 3) vibrate(HAPTIC.combo);
+  else                            vibrate(HAPTIC.collect);
+
   // 800ms 동안 추가 수확 없으면 콤보 리셋
   if (state.comboResetTimer) clearTimeout(state.comboResetTimer);
   state.comboResetTimer = setTimeout(() => {
@@ -199,5 +205,6 @@ export function checkClear(state) {
     state.clearMsgEl.innerHTML =
       `⭐ <b>${state.totalScore}점</b> · ${state.moves}번 이동<br>모든 농작물을 수확했어요! 🌾`;
     state.overlayEl.classList.add('show');
+    vibrate(HAPTIC.clear);  // 클리어 축포 진동
   }
 }

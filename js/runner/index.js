@@ -15,6 +15,7 @@ import {
   spawnScorePopup, spawnParticles,
   shakeBoard, bumpElement,
 } from '../shared/effects.js';
+import { vibrate, HAPTIC } from '../shared/haptic.js';
 
 // ====== 게임 상수 ======
 const GROUND_RATIO     = 0.32;
@@ -91,6 +92,9 @@ function createState() {
     slideDustT: 0,
     streakSpawnT: 0,
 
+    // 모바일 portrait → CSS 90도 회전 + 입력 좌표 매핑
+    rotated: false,
+
     // 배경
     groundScroll: 0,
 
@@ -117,12 +121,16 @@ function createState() {
    레이아웃
    ============================================================ */
 function recalcLayout() {
-  const rect = state.sceneEl.getBoundingClientRect();
-  state.width = rect.width;
-  state.height = rect.height;
+  // offsetWidth/Height는 CSS transform(회전) 영향을 안 받아 로컬 좌표계 dim 반환
+  // → 게임 로직 (엔티티 위치 등) 은 로컬 좌표 기준으로 동작
+  const w = state.sceneEl.offsetWidth;
+  const h = state.sceneEl.offsetHeight;
+  if (w === 0 || h === 0) return;
+  state.width = w;
+  state.height = h;
 
-  state.tractorSize = Math.max(48, Math.round(rect.height * 0.22));
-  state.groundTop = rect.height * (1 - GROUND_RATIO);
+  state.tractorSize = Math.max(48, Math.round(h * 0.22));
+  state.groundTop = h * (1 - GROUND_RATIO);
 
   state.tractorBaseY = state.groundTop - state.tractorSize * (1 - TRACTOR_FOOT);
   state.tractorX = rect.width * TRACTOR_X_RATIO;
@@ -317,6 +325,7 @@ function tryJump() {
   const scale = state.tractorSize / SIZE_REF;
   state.tractorVy = JUMP_V * scale;
   state.isJumping = true;
+  vibrate(HAPTIC.tap);
   // 발 박차고 오르는 흙먼지 puff
   spawnDust(
     state.tractorX + state.tractorSize / 2,
@@ -331,6 +340,7 @@ function setSliding(active) {
   if (state.phase === 'ready' && active) startGame();
   state.slideHeld = active;
   if (active && !state.isJumping) {
+    if (!state.isSliding) vibrate(HAPTIC.tap);
     state.isSliding = true;
   } else if (!active) {
     state.isSliding = false;
@@ -348,6 +358,7 @@ function endGame() {
   state.phase = 'gameover';
   state.isSliding = false;
   state.slideHeld = false;
+  vibrate(HAPTIC.gameover);
   state.bestScore = Math.max(state.bestScore, Math.floor(state.score));
   state.finalScoreEl.innerHTML =
     `이번 점수: <b>${Math.floor(state.score)}</b><br>최고 점수: <b>${state.bestScore}</b>`;
@@ -536,6 +547,7 @@ function update(dt) {
       spawnScorePopup(state.fxLayerEl, c.x + c.w / 2, c.y, 50, 1);
       spawnParticles(state.fxLayerEl, c.x + c.w / 2, c.y + c.h / 2, 1);
       bumpElement(state.scoreEl, 'score-bump');
+      vibrate(HAPTIC.collect);
       c.el.remove();
       return false;
     }
@@ -740,6 +752,9 @@ export function mount(rootEl, options = {}) {
   let pStart = null;
   let isSwipingDown = false;
 
+  // 입력은 폰의 물리적 스와이프 방향을 그대로 사용 (회전 모드여도)
+  //  → "아래로 스와이프" = 슬라이드, "탭" = 점프 — 시각 회전과 무관하게 자연스러움
+
   const onPointerDown = (e) => {
     if (e.target.closest('button')) return;
     pStart = { x: e.clientX, y: e.clientY };
@@ -784,13 +799,26 @@ export function mount(rootEl, options = {}) {
     state.sceneEl.removeEventListener('pointercancel', onPointerUp);
   });
 
-  // 리사이즈
-  const onResize = () => recalcLayout();
+  // 리사이즈 + 회전 감지
+  //  - 모바일 portrait → CSS가 view를 90도 돌려서 화면 long-axis를 게임 가로로 사용
+  //  - JS에선 state.rotated 플래그로 입력 좌표 매핑
+  const rotMQ = window.matchMedia('(orientation: portrait) and (max-width: 768px)');
+  const applyRotation = () => {
+    state.rotated = rotMQ.matches;
+    rootEl.querySelector('.runner-view')?.classList.toggle('rotated', state.rotated);
+  };
+  applyRotation();
+  const onResize = () => {
+    applyRotation();
+    recalcLayout();
+  };
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', onResize);
+  rotMQ.addEventListener?.('change', onResize);
   cleanupFns.push(() => {
     window.removeEventListener('resize', onResize);
     window.removeEventListener('orientationchange', onResize);
+    rotMQ.removeEventListener?.('change', onResize);
   });
 
   // 버튼 액션

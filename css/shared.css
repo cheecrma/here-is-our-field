@@ -80,3 +80,47 @@ button.secondary:active {
   color: #5a4a30;
   opacity: 0.85;
 }
+
+/* ========== 프리로더 (이미지 사전 로드 화면) ========== */
+.preloader {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: linear-gradient(180deg, #14202b 0%, #2a3a4f 100%);
+  color: #fff;
+  text-align: center;
+}
+.preloader-icon {
+  font-size: clamp(48px, 12vw, 80px);
+  animation: preloader-bob 0.9s ease-in-out infinite alternate;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.4));
+}
+@keyframes preloader-bob {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-12px); }
+}
+.preloader-text {
+  font-size: clamp(13px, 3.2vw, 16px);
+  font-weight: 600;
+  opacity: 0.85;
+  letter-spacing: 0.02em;
+}
+.preloader-bar {
+  width: min(260px, 60vw);
+  height: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.preloader-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ffd54f 0%, #ff9800 100%);
+  border-radius: 4px;
+  transition: width 0.25s ease-out;
+  box-shadow: 0 0 8px rgba(255, 213, 79, 0.5);
+}
