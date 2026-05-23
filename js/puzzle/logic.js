@@ -116,6 +116,12 @@ export function move(state, direction) {
   positionTractor(state, nr, nc, dir.rotate);
   updateStats(state);
 
+  // 햅틱 (move 한 번에 한 번만, 수확량에 따라 강도 증가)
+  if      (harvested.length >= 5) vibrate(HAPTIC.hit);
+  else if (harvested.length >= 3) vibrate(HAPTIC.combo);
+  else if (harvested.length >= 1) vibrate(HAPTIC.collect);
+  else                            vibrate(HAPTIC.tap);  // 빈 이동도 살짝
+
   // 수확 애니메이션 트리거 (보드는 위에서 이미 EMPTY로 변경됨)
   harvested.forEach(([hr, hc], i) => {
     const delay = (i / Math.max(harvested.length, 1)) * 130;
@@ -160,11 +166,7 @@ export function harvestCell(state, r, c) {
   bumpElement(state.scoreEl, 'score-bump');
   if (state.comboCount >= 3) showComboBanner(state.comboBannerEl, state.comboCount);
   if (state.comboCount >= 5) shakeBoard(state.boardEl);
-
-  // 햅틱: 콤보에 따라 강도/패턴 증가
-  if      (state.comboCount >= 5) vibrate(HAPTIC.hit);
-  else if (state.comboCount >= 3) vibrate(HAPTIC.combo);
-  else                            vibrate(HAPTIC.collect);
+  // 햅틱은 move() 한 번에 한 번만 (수확 N칸마다 진동하면 메인 스레드 부담 + 어색)
 
   // 800ms 동안 추가 수확 없으면 콤보 리셋
   if (state.comboResetTimer) clearTimeout(state.comboResetTimer);

@@ -133,7 +133,7 @@ function recalcLayout() {
   state.groundTop = h * (1 - GROUND_RATIO);
 
   state.tractorBaseY = state.groundTop - state.tractorSize * (1 - TRACTOR_FOOT);
-  state.tractorX = rect.width * TRACTOR_X_RATIO;
+  state.tractorX = w * TRACTOR_X_RATIO;
 
   if (!state.isJumping) {
     state.tractorY = state.tractorBaseY;

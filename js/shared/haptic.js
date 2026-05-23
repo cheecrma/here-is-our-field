@@ -8,8 +8,15 @@
 
 const supported = typeof navigator !== 'undefined' && 'vibrate' in navigator;
 
+// 너무 빠른 연속 호출 방지 (메인 스레드 부담 + 진동 겹침)
+let lastVibrateAt = 0;
+const THROTTLE_MS = 40;
+
 export function vibrate(pattern = 10) {
   if (!supported) return;
+  const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  if (now - lastVibrateAt < THROTTLE_MS) return;
+  lastVibrateAt = now;
   try {
     navigator.vibrate(pattern);
   } catch {
