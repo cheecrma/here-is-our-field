@@ -1,0 +1,399 @@
+/* ============================================================
+   트랙터 런 (Chrome 공룡 스타일 무한 러닝) 전용 스타일
+   ============================================================ */
+
+.runner-view {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;     /* 세로 중앙 정렬 */
+  padding: 12px;
+  gap: 10px;
+}
+
+/* ========== HUD (상단 정보 바) ========== */
+.runner-hud {
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.runner-hud .back-btn {
+  padding: 6px 14px;
+  font-size: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #e0e0e0 100%);
+  color: #4a3520;
+  box-shadow: 0 3px 0 #9e9e9e, 0 4px 8px rgba(0,0,0,0.15);
+}
+.runner-hud .back-btn:active {
+  box-shadow: 0 1px 0 #9e9e9e, 0 2px 4px rgba(0,0,0,0.15);
+}
+.runner-hud .stats {
+  display: flex;
+  gap: 10px;
+  font-size: clamp(13px, 3.2vw, 16px);
+  font-weight: bold;
+}
+.runner-hud .stat-box {
+  background: rgba(255,255,255,0.85);
+  padding: 6px 12px;
+  border-radius: 20px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+.runner-hud .stat-box.score {
+  background: linear-gradient(180deg, #fff59d 0%, #ffd54f 100%);
+}
+
+/* ========== 씬 (게임 화면) ========== */
+.runner-scene {
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: 2 / 1;
+  max-height: calc(100vh - 200px);  /* HUD + 하단 힌트 + 패딩 여유 */
+  position: relative;
+  overflow: hidden;
+  border: 4px solid #3e2c14;
+  border-radius: 14px;
+  box-shadow:
+    0 10px 28px rgba(0,0,0,0.3),
+    inset 0 0 18px rgba(0,0,0,0.2);
+  cursor: pointer;
+  background:
+    /* 멀리 보이는 언덕 (정적) */
+    radial-gradient(ellipse 60% 30% at 20% 70%, #7cb342 0%, #7cb342 40%, transparent 60%),
+    radial-gradient(ellipse 50% 25% at 70% 72%, #689f38 0%, #689f38 40%, transparent 60%),
+    /* 하늘 */
+    linear-gradient(180deg, #87ceeb 0%, #b0e0e6 50%, #d3eaa8 80%, #c9e8b8 100%);
+}
+
+/* ========== 구름 (천천히 스크롤) ========== */
+.runner-cloud {
+  position: absolute;
+  font-size: clamp(30px, 5vw, 48px);
+  opacity: 0.85;
+  filter: drop-shadow(0 2px 4px rgba(255,255,255,0.5));
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* ========== 땅 ========== */
+.runner-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 32%;
+  background:
+    /* 윗선 하이라이트 */
+    linear-gradient(180deg, rgba(255,255,255,0.15) 0%, transparent 4%),
+    /* 흙 무늬 (반복) */
+    repeating-linear-gradient(90deg,
+      #8b6a3c 0px, #8b6a3c 40px,
+      #7a5e3a 40px, #7a5e3a 80px),
+    linear-gradient(180deg, #8b6a3c 0%, #5e4424 100%);
+  border-top: 4px solid #4a3520;
+  box-shadow: inset 0 -8px 12px rgba(0,0,0,0.3);
+  will-change: background-position;
+}
+
+/* ========== 액션 이펙트 (흙먼지 / 속도선 / 씬 출렁) ========== */
+/* 흙먼지 - 점프/착지/슬라이드 시 발생 */
+.runner-dust {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center,
+    rgba(200, 175, 130, 0.92) 0%,
+    rgba(160, 130, 85, 0.4) 60%,
+    rgba(140, 110, 70, 0) 100%);
+  transform: translate(-50%, -50%);
+  animation: dust-fly 0.52s ease-out forwards;
+  z-index: 8;
+}
+@keyframes dust-fly {
+  0%   { transform: translate(-50%, -50%) scale(0.5); opacity: 0.95; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(2); opacity: 0; }
+}
+
+/* 속도선 - 트랙터 뒤로 등장 (z-index로 트랙터 뒤에) */
+.runner-streak {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 2.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.75) 50%,
+    rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+  will-change: transform;
+  z-index: 1;
+  /* fade in/out */
+  animation: streak-fade 0.8s ease-out forwards;
+}
+@keyframes streak-fade {
+  0%   { opacity: 0; }
+  20%  { opacity: 1; }
+  100% { opacity: 0.85; }
+}
+
+/* 착지 시 씬 수직 출렁 (좌우 흔들림 아님) */
+@keyframes scene-bump {
+  0%, 100% { transform: translate(0, 0); }
+  25%      { transform: translate(0, 5px); }
+  55%      { transform: translate(0, -1px); }
+}
+.runner-scene.scene-bump { animation: scene-bump 0.26s ease-out; }
+
+/* ========== 트랙터 ========== */
+.runner-tractor {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 8px 6px rgba(0,0,0,0.35));
+  /* 슬라이드 / 착지 스쿼시 모두 하단 중앙 기준으로 압축되도록 */
+  transform-origin: 50% 100%;
+  transition: transform 0.08s ease-out;
+}
+
+/* 착지 시 트랙터 squash-stretch (개별 scale 프로퍼티 → JS transform과 충돌 없음) */
+.runner-tractor.squash {
+  animation: tractor-squash 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes tractor-squash {
+  0%   { scale: 1 1; }
+  30%  { scale: 1.18 0.72; }
+  60%  { scale: 0.96 1.08; }
+  100% { scale: 1 1; }
+}
+.runner-tractor img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.runner-tractor .fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 100%;
+}
+
+/* 트랙터 발밑 그림자 (점프 시 작아짐) */
+.runner-tractor-shadow {
+  position: absolute;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0.45) 0%, transparent 70%);
+  border-radius: 50%;
+  will-change: transform, opacity;
+}
+
+/* ========== 장애물 / 작물 (공통) ========== */
+.runner-entity {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  text-align: center;
+}
+
+.runner-obstacle {
+  filter: drop-shadow(0 4px 4px rgba(0,0,0,0.4));
+}
+.runner-bird {
+  filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35));
+  /* 3마리가 수직으로 균등 배치 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  /* 전체 살짝 위아래로 흔들리는 무리 모션 */
+  animation: bird-fly 0.5s ease-in-out infinite alternate;
+}
+.runner-bird .bird-emoji {
+  display: block;
+  line-height: 1;
+  /* 펄럭임 - 새마다 다른 타이밍으로 (스태거) */
+  animation: bird-flap 0.4s ease-in-out infinite;
+}
+.runner-bird .bird-emoji:nth-child(2) { animation-delay: 0.13s; }
+.runner-bird .bird-emoji:nth-child(3) { animation-delay: 0.26s; }
+
+@keyframes bird-fly {
+  from { translate: 0 -5px; }
+  to   { translate: 0 5px; }
+}
+@keyframes bird-flap {
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(0.75); }
+}
+.runner-crop {
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,0.3));
+  animation: crop-float 1.6s ease-in-out infinite;
+}
+@keyframes crop-float {
+  0%, 100% { translate: 0 -3px; }
+  50%      { translate: 0 3px; }
+}
+
+/* ========== 시작 / 게임오버 오버레이 (씬 내부) ========== */
+.runner-start-overlay,
+.runner-gameover-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+  color: white;
+  text-align: center;
+  padding: 20px;
+  gap: 14px;
+  backdrop-filter: blur(2px);
+  z-index: 50;
+}
+.runner-start-overlay.hidden,
+.runner-gameover-overlay.hidden {
+  display: none;
+}
+
+.runner-start-overlay h2,
+.runner-gameover-overlay h2 {
+  font-size: clamp(20px, 6vw, 40px);
+  font-weight: 900;
+  text-shadow:
+    -2px 0 0 #b71c1c, 2px 0 0 #b71c1c,
+    0 -2px 0 #b71c1c, 0 2px 0 #b71c1c,
+    0 6px 12px rgba(0,0,0,0.5);
+  color: #fff59d;
+}
+.runner-start-overlay p,
+.runner-gameover-overlay p {
+  font-size: clamp(12px, 3vw, 17px);
+  max-width: 360px;
+  line-height: 1.5;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+}
+.runner-gameover-overlay .final-score {
+  font-size: clamp(15px, 4.5vw, 28px);
+  font-weight: 900;
+  color: #ffd54f;
+  margin: 4px 0;
+  line-height: 1.35;
+}
+.runner-gameover-overlay .actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* 모바일 / 좁은 가로 화면에서 오버레이 콘텐츠 압축 (씬 높이가 작아도 안 짤리게) */
+@media (max-width: 480px), (max-height: 500px) {
+  .runner-start-overlay,
+  .runner-gameover-overlay {
+    padding: 12px;
+    gap: 8px;
+  }
+  .runner-start-overlay h2,
+  .runner-gameover-overlay h2 {
+    font-size: 18px;
+  }
+  .runner-gameover-overlay .final-score {
+    font-size: 14px;
+    margin: 2px 0;
+  }
+  .runner-start-overlay p,
+  .runner-gameover-overlay p {
+    font-size: 11px;
+  }
+  .runner-pulse {
+    font-size: 28px;
+  }
+}
+
+.runner-pulse {
+  font-size: clamp(30px, 7vw, 48px);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(1.15); opacity: 0.7; }
+}
+
+/* (구) 시작 화면 키 안내 - 현재 미사용이지만 추후 재활용 가능 */
+.runner-hint-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 2px 0;
+}
+.runner-key-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,0.18);
+  border: 2px solid rgba(255,255,255,0.5);
+  padding: 4px 12px;
+  border-radius: 14px;
+  font-weight: bold;
+  font-size: clamp(11px, 2.6vw, 13px);
+}
+
+/* ========== 씬 밖 하단 힌트 (3개 칩) ========== */
+.runner-hint {
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: clamp(11px, 2.6vw, 13px);
+  color: #4a3520;
+}
+.runner-hint .hint-chip {
+  background: rgba(255, 255, 255, 0.88);
+  padding: 5px 12px;
+  border-radius: 14px;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.runner-hint .hint-chip b {
+  color: #d84315;
+}
+.runner-hint .hint-chip kbd {
+  display: inline-block;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.85em;
+  font-weight: 700;
+  background: #f5f5f5;
+  color: #4a3520;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid #d0d0d0;
+  box-shadow: 0 1px 0 #bbb;
+}
+
+@media (max-width: 480px) {
+  .runner-hint { gap: 6px; }
+  .runner-hint .hint-chip { padding: 4px 10px; font-size: 11px; gap: 4px; }
+  .runner-hint .hint-chip kbd { font-size: 10px; padding: 0 4px; }
+}
